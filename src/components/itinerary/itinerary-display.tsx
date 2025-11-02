@@ -3,20 +3,17 @@
 import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowRight, Share2, BookOpenCheck, Hotel, Plane, ChevronDown, Sparkles, Map, Film } from 'lucide-react';
+import { ArrowRight, Share2, BookOpenCheck, Hotel, Plane, ChevronDown, Sparkles, Map } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import BookingModal from './booking-modal';
-import CinematicTourModal from './cinematic-tour-modal';
 import { useToast } from '@/hooks/use-toast';
 import { Separator } from '../ui/separator';
-import { ItineraryOption, DayPlan, CinematicTourResult } from '@/lib/types';
+import { ItineraryOption, DayPlan } from '@/lib/types';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import ItineraryMap from './itinerary-map';
-import { getCinematicTour } from '@/lib/actions';
-import { Loader2 } from 'lucide-react';
 
 type ItineraryDisplayProps = {
   options: ItineraryOption[];
@@ -25,10 +22,7 @@ type ItineraryDisplayProps = {
 export default function ItineraryDisplay({ options }: ItineraryDisplayProps) {
   const [selectedOption, setSelectedOption] = useState(options[0]);
   const [isBookingOpen, setIsBookingOpen] = useState(false);
-  const [isTourOpen, setIsTourOpen] = useState(false);
-  const [cinematicTourData, setCinematicTourData] = useState<CinematicTourResult | null>(null);
-  const [isTourLoading, setIsTourLoading] = useState(false);
-
+  
   const { toast } = useToast();
 
   const handleShare = () => {
@@ -42,32 +36,6 @@ export default function ItineraryDisplay({ options }: ItineraryDisplayProps) {
   const handleSelectOption = (option: ItineraryOption) => {
     setSelectedOption(option);
   };
-
-  const handleExplore = async () => {
-    setIsTourLoading(true);
-    setCinematicTourData(null);
-    try {
-      const result = await getCinematicTour(selectedOption);
-      if (result.success && result.data) {
-        setCinematicTourData(result.data);
-        setIsTourOpen(true);
-      } else {
-        toast({
-          variant: 'destructive',
-          title: 'Exploration Failed',
-          description: result.error || 'Could not generate the cinematic tour.',
-        });
-      }
-    } catch (e: any) {
-      toast({
-        variant: 'destructive',
-        title: 'Error',
-        description: e.message || 'An unexpected error occurred.',
-      });
-    }
-    setIsTourLoading(false);
-  };
-
 
   if (!selectedOption) {
     return <div>No itineraries to display.</div>;
@@ -115,13 +83,6 @@ export default function ItineraryDisplay({ options }: ItineraryDisplayProps) {
               <CardTitle className="font-headline text-3xl text-primary">{selectedOption.title}</CardTitle>
               <CardDescription>{selectedOption.description}</CardDescription>
             </div>
-            <Button onClick={handleExplore} disabled={isTourLoading}>
-                {isTourLoading ? (
-                    <><Loader2 className="mr-2 animate-spin" />Generating...</>
-                ) : (
-                    <><Film className="mr-2" /> Explore Itinerary</>
-                )}
-            </Button>
           </div>
         </CardHeader>
         <CardContent className="p-0">
@@ -227,14 +188,6 @@ export default function ItineraryDisplay({ options }: ItineraryDisplayProps) {
         onOpenChange={setIsBookingOpen} 
         itinerary={selectedOption}
       />
-
-      {cinematicTourData && (
-          <CinematicTourModal
-            isOpen={isTourOpen}
-            onOpenChange={setIsTourOpen}
-            tourData={cinematicTourData}
-           />
-      )}
     </>
   );
 }

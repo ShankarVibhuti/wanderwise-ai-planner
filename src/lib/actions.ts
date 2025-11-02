@@ -6,9 +6,8 @@ import { recognizeLandmark as recognizeLandmarkFlow } from '@/ai/flows/recognize
 import { summarizeItineraryDetails } from '@/ai/flows/summarize-itinerary-details';
 import { provideContextAwareRecommendations } from '@/ai/flows/provide-context-aware-recommendations';
 import { textToSpeech } from '@/ai/flows/text-to-speech';
-import { createCinematicTour } from '@/ai/flows/create-cinematic-tour';
 
-import type { ItineraryResult, LandmarkInfo, ItineraryOption, ContextualRecommendationResult, TextToSpeechResult, CinematicTourResult } from './types';
+import type { ItineraryResult, LandmarkInfo, ItineraryOption, ContextualRecommendationResult, TextToSpeechResult } from './types';
 
 const ItineraryFormSchema = z.object({
   origin: z.string().min(1, 'Origin is required.'),
@@ -142,25 +141,4 @@ export async function getSpokenResponse(text: string): Promise<{
         const errorMessage = error instanceof Error ? error.message : 'Failed to synthesize speech.';
         return { success: false, error: errorMessage };
     }
-}
-
-export async function getCinematicTour(itinerary: ItineraryOption): Promise<{
-  success: boolean;
-  data?: CinematicTourResult;
-  error?: string;
-}> {
-  if (!itinerary) {
-    return { success: false, error: 'No itinerary provided.' };
-  }
-  try {
-    const result = await createCinematicTour(itinerary);
-    return {
-      success: true,
-      data: result,
-    };
-  } catch (error) {
-    console.error('Error creating cinematic tour:', error);
-    const errorMessage = error instanceof Error ? error.message : 'Failed to create cinematic tour.';
-    return { success: false, error: errorMessage };
-  }
 }
