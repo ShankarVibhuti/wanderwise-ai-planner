@@ -7,5 +7,6 @@ import '@/ai/flows/summarize-itinerary-details.ts';
 import '@/ai/flows/provide-context-aware-recommendations.ts';
 import '@/ai/flows/recognize-landmark.ts';
 import '@/ai/flows/text-to-speech.ts';
+import '@/ai/flows/create-cinematic-tour.ts';
 import '@/ai/tools/flights';
 import '@/ai/tools/weather';

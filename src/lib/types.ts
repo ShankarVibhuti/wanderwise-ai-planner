@@ -62,3 +62,25 @@ export type ContextualRecommendationResult = {
 export type TextToSpeechResult = {
     audioDataUri: string;
 }
+
+// For Cinematic Tour
+export type MapCamera = {
+  tilt: number;
+  heading: number;
+  zoom: number;
+};
+
+export type EnhancedActivity = Activity & {
+  mapCamera: MapCamera;
+};
+
+export type EnhancedDayPlan = {
+  day: string;
+  title: string;
+  activities: EnhancedActivity[];
+};
+
+export type CinematicTourResult = {
+  title: string;
+  enhancedPlan: EnhancedDayPlan[];
+};
