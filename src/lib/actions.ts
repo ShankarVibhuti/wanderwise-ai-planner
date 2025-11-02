@@ -18,6 +18,16 @@ const ItineraryFormSchema = z.object({
 
 type ItineraryFormData = z.infer<typeof ItineraryFormSchema>;
 
+// A simple map for demo purposes. In a real app, this would be more robust.
+const destinationToIata: { [key: string]: string } = {
+    'goa, india': 'GOI',
+    'paris, france': 'CDG',
+    'new york, usa': 'JFK',
+    'london, uk': 'LHR',
+    'tokyo, japan': 'HND'
+};
+
+
 function calculateTripDuration(from: Date, to: Date | undefined): number {
   if (!to) return 1;
   const diffTime = Math.abs(to.getTime() - from.getTime());
@@ -42,6 +52,8 @@ export async function getFullItinerary(formData: ItineraryFormData): Promise<{
     const travelDatesString = travelDates.to 
       ? `${travelDates.from.toISOString().split('T')[0]} to ${travelDates.to.toISOString().split('T')[0]}`
       : travelDates.from.toISOString().split('T')[0];
+    
+    const destinationCode = destinationToIata[destination.toLowerCase()] || 'GOI'; // Default to Goa if not found
 
     // Parallelize AI calls where possible
     const [personalizedItineraryResult, recommendationsResult] = await Promise.all([
@@ -58,8 +70,8 @@ export async function getFullItinerary(formData: ItineraryFormData): Promise<{
         tripDuration,
         interests: interests.join(', '),
         themes: interests,
-        weather: 'Sunny with a high of 28°C', // Mock data for hackathon
-        delays: 'Minor traffic delays expected in city center', // Mock data
+        destinationCode: destinationCode,
+        originCode: 'BOM', // Hardcoding origin for now
       }),
     ]);
 
