@@ -1,7 +1,15 @@
 export type DayPlan = {
   day: string;
   title: string;
-  activities: string[];
+  activities: Activity[];
+};
+
+export type Activity = {
+  description: string;
+  location: {
+    latitude: number;
+    longitude: number;
+  };
 };
 
 export type Hotel = {

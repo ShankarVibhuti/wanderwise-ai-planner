@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowRight, Share2, BookOpenCheck, Hotel, Plane, ChevronDown, Sparkles } from 'lucide-react';
+import { ArrowRight, Share2, BookOpenCheck, Hotel, Plane, ChevronDown, Sparkles, Map } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import BookingModal from './booking-modal';
 import { useToast } from '@/hooks/use-toast';
@@ -13,6 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
+import ItineraryMap from './itinerary-map';
 
 type ItineraryDisplayProps = {
   options: ItineraryOption[];
@@ -81,8 +82,9 @@ export default function ItineraryDisplay({ options }: ItineraryDisplayProps) {
         </CardHeader>
         <CardContent className="p-0">
           <Tabs defaultValue="itinerary" className="w-full">
-            <TabsList className="grid w-full grid-cols-3 rounded-none">
+            <TabsList className="grid w-full grid-cols-4 rounded-none">
               <TabsTrigger value="itinerary">Itinerary</TabsTrigger>
+              <TabsTrigger value="map"><Map className="mr-2"/>Map</TabsTrigger>
               <TabsTrigger value="hotels"><Hotel className="mr-2"/>Hotels</TabsTrigger>
               <TabsTrigger value="flights"><Plane className="mr-2"/>Flights</TabsTrigger>
             </TabsList>
@@ -100,7 +102,7 @@ export default function ItineraryDisplay({ options }: ItineraryDisplayProps) {
                         {dayPlan.activities.map((activity, actIndex) => (
                             <li key={actIndex} className="flex items-start gap-3">
                               <div className="mt-1.5 h-2 w-2 rounded-full bg-primary/50 shrink-0"/>
-                              <span>{activity}</span>
+                              <span>{activity.description}</span>
                             </li>
                         ))}
                     </ul>
@@ -109,6 +111,10 @@ export default function ItineraryDisplay({ options }: ItineraryDisplayProps) {
               </div>
             </TabsContent>
             
+            <TabsContent value="map" className="p-0 bg-background">
+                <ItineraryMap dayPlans={selectedOption.plan} />
+            </TabsContent>
+
             <TabsContent value="hotels" className="p-6 bg-background">
               <div className="space-y-4">
                 {selectedOption.hotels.map((hotel, index) => (

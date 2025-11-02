@@ -54,10 +54,18 @@ export type GeneratePersonalizedItineraryInput = z.infer<
   typeof GeneratePersonalizedItineraryInputSchema
 >;
 
+const ActivitySchema = z.object({
+    description: z.string().describe("Detailed description of the activity."),
+    location: z.object({
+        latitude: z.number().describe("Latitude of the activity location."),
+        longitude: z.number().describe("Longitude of the activity location."),
+    }).describe("GPS coordinates for the activity."),
+});
+
 const DayPlanSchema = z.object({
     day: z.string().describe("The day of the plan, e.g., 'Day 1'."),
     title: z.string().describe("A short, catchy title for the day's plan."),
-    activities: z.array(z.string()).describe('A list of activities for the day.'),
+    activities: z.array(ActivitySchema).describe('A list of activities for the day, including their GPS locations.'),
 });
 
 const HotelSchema = z.object({
@@ -119,7 +127,7 @@ User Preferences:
 - Travelers: {{{adults}}} Adults, {{{children}}} Children
 
 Your Task:
-1.  **Create a Logical Route**: Create a logical travel plan that covers all the destinations. Allocate a reasonable number of days to each city based on the total trip duration. The daily plan should flow logically from one city to the next.
+1.  **Create a Logical Route**: Create a logical travel plan that covers all the destinations. Allocate a reasonable number of days to each city based on the total trip duration. The daily plan should flow logically from one city to the next. For each activity, you MUST provide its precise latitude and longitude.
 
 2.  **Use Tools**:
     - Call the \`getWeather\` tool for each destination to get forecasts. Use this to add relevant precautions or suggestions to the \`precautions\` array for each itinerary.
@@ -132,7 +140,7 @@ Your Task:
 3.  **Create 3 Itinerary Options**: For each of the three options, you must generate:
     - A unique \`id\` and a catchy \`title\` (e.g., 'Golden Triangle Discovery', 'Coastal India Escape').
     - A compelling \`description\`.
-    - A detailed day-by-day \`plan\` that covers the entire multi-city journey.
+    - A detailed day-by-day \`plan\` that covers the entire multi-city journey. Each activity in the plan must include accurate latitude and longitude.
     - A list of 2-3 diverse \`hotels\` for each city in the itinerary.
     - A list of all necessary \`flights\` (origin -> city 1, city 1 -> city 2, ..., last city -> origin).
     - A list of weather-related \`precautions\`.
