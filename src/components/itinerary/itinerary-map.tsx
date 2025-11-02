@@ -1,5 +1,6 @@
 'use client';
 
+import * as React from 'react';
 import { useState, useEffect, useMemo } from 'react';
 import { Wrapper, Status } from '@googlemaps/react-wrapper';
 import type { DayPlan, Activity } from '@/lib/types';
