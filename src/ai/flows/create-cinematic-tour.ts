@@ -45,12 +45,14 @@ export type CreateCinematicTourOutput = z.infer<typeof CreateCinematicTourOutput
 export async function createCinematicTour(
   input: CreateCinematicTourInput
 ): Promise<CreateCinematicTourOutput> {
-  return createCinematicTourFlow(input);
+  // We stringify the input here to pass it cleanly to the prompt
+  const stringifiedInput = JSON.stringify(input, null, 2);
+  return createCinematicTourFlow(stringifiedInput as any);
 }
 
 const createCinematicTourPrompt = ai.definePrompt({
   name: 'createCinematicTourPrompt',
-  input: { schema: CreateCinematicTourInputSchema },
+  input: { schema: z.string() }, // The prompt now expects a string
   output: { schema: CreateCinematicTourOutputSchema },
   prompt: `You are a virtual cinematographer for a travel app. Your task is to create a compelling, story-driven 3D map tour from a given travel itinerary.
 
@@ -65,30 +67,23 @@ Guidelines:
     -   **Heading**: Must be between 0 and 360 degrees, representing the compass direction the camera is facing.
     -   **Zoom**: Must be between 15 (city level) and 22 (building level). Use higher zoom for specific landmarks.
 
-Itinerary to process:
-- Title: {{{title}}}
-- Plan:
-{{#each plan}}
-  - Day: {{day}}
-  - Title: {{title}}
-  - Activities:
-  {{#each activities}}
-    - Description: {{description}}
-    - Location: ({{location.latitude}}, {{location.longitude}})
-  {{/each}}
-{{/each}}
+Here is the itinerary data in JSON format:
+\`\`\`json
+{{{input}}}
+\`\`\`
 
-Your task is to generate a JSON object that follows the output schema, adding a 'mapCamera' object with 'tilt', 'heading', and 'zoom' for every single activity.
+Your task is to generate a JSON object that follows the output schema, adding a 'mapCamera' object with 'tilt', 'heading', and 'zoom' for every single activity in the original itinerary. The structure of your output should mirror the input's plan, but with the added 'mapCamera' data.
 `,
 });
 
 const createCinematicTourFlow = ai.defineFlow(
   {
     name: 'createCinematicTourFlow',
-    inputSchema: CreateCinematicTourInputSchema,
+    inputSchema: z.string(), // The flow now expects a string
     outputSchema: CreateCinematicTourOutputSchema,
   },
   async (input) => {
+    // The input to the prompt is now the stringified JSON
     const { output } = await createCinematicTourPrompt(input);
     return output!;
   }
