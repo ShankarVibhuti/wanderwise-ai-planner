@@ -147,7 +147,11 @@ export default function ItineraryForm({ onSubmit, isLoading }: ItineraryFormProp
                         mode="range"
                         defaultMonth={field.value.from}
                         selected={{ from: field.value.from, to: field.value.to }}
-                        onSelect={(range) => field.onChange(range || { from: new Date() })}
+                        onSelect={(range) => {
+                          if (range) {
+                            field.onChange(range);
+                          }
+                        }}
                         numberOfMonths={2}
                       />
                     </PopoverContent>
