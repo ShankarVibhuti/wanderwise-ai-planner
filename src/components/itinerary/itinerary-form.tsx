@@ -229,7 +229,7 @@ export default function ItineraryForm({ onSubmit, isLoading }: ItineraryFormProp
               name="budget"
               render={({ field: { value, onChange } }) => (
                 <FormItem>
-                  <FormLabel>Budget (INR per person)</FormLabel>
+                  <FormLabel>Budget (per person)</FormLabel>
                   <FormControl>
                     <Slider
                       min={100}
