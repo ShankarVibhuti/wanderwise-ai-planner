@@ -37,6 +37,9 @@ const interestsList = [
 ];
 
 const formSchema = z.object({
+  origin: z.string().min(2, {
+    message: 'Origin must be at least 2 characters.',
+  }),
   destination: z.string().min(2, {
     message: 'Destination must be at least 2 characters.',
   }),
@@ -59,7 +62,8 @@ export default function ItineraryForm({ onSubmit, isLoading }: ItineraryFormProp
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      destination: '',
+      origin: 'Mumbai, India',
+      destination: 'Goa, India',
       travelDates: {
         from: new Date(),
         to: new Date(new Date().setDate(new Date().getDate() + 7)),
@@ -78,6 +82,19 @@ export default function ItineraryForm({ onSubmit, isLoading }: ItineraryFormProp
       <CardContent>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+             <FormField
+              control={form.control}
+              name="origin"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Origin</FormLabel>
+                  <FormControl>
+                    <Input placeholder="e.g., Mumbai, India" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             <FormField
               control={form.control}
               name="destination"

@@ -7,6 +7,7 @@ import { summarizeItinerary } from '@/ai/flows/summarize-itinerary-details.ts';
 import type { ItineraryResult } from './types';
 
 const ItineraryFormSchema = z.object({
+  origin: z.string().min(1, 'Origin is required.'),
   destination: z.string().min(1, 'Destination is required.'),
   travelDates: z.object({
     from: z.date(),
@@ -19,12 +20,13 @@ const ItineraryFormSchema = z.object({
 type ItineraryFormData = z.infer<typeof ItineraryFormSchema>;
 
 // A simple map for demo purposes. In a real app, this would be more robust.
-const destinationToIata: { [key: string]: string } = {
+const locationToIata: { [key: string]: string } = {
     'goa, india': 'GOI',
     'paris, france': 'CDG',
     'new york, usa': 'JFK',
     'london, uk': 'LHR',
-    'tokyo, japan': 'HND'
+    'tokyo, japan': 'HND',
+    'mumbai, india': 'BOM',
 };
 
 
@@ -45,7 +47,7 @@ export async function getFullItinerary(formData: ItineraryFormData): Promise<{
     return { success: false, error: 'Invalid form data. Please check your inputs.' };
   }
   
-  const { destination, travelDates, budget, interests } = validatedForm.data;
+  const { origin, destination, travelDates, budget, interests } = validatedForm.data;
   const tripDuration = calculateTripDuration(travelDates.from, travelDates.to);
 
   try {
@@ -53,7 +55,9 @@ export async function getFullItinerary(formData: ItineraryFormData): Promise<{
       ? `${travelDates.from.toISOString().split('T')[0]} to ${travelDates.to.toISOString().split('T')[0]}`
       : travelDates.from.toISOString().split('T')[0];
     
-    const destinationCode = destinationToIata[destination.toLowerCase()] || 'GOI'; // Default to Goa if not found
+    const destinationCode = locationToIata[destination.toLowerCase()] || 'GOI'; // Default to Goa if not found
+    const originCode = locationToIata[origin.toLowerCase()] || 'BOM'; // Default to Mumbai if not found
+
 
     // Parallelize AI calls where possible
     const [personalizedItineraryResult, recommendationsResult] = await Promise.all([
@@ -71,7 +75,7 @@ export async function getFullItinerary(formData: ItineraryFormData): Promise<{
         interests: interests.join(', '),
         themes: interests,
         destinationCode: destinationCode,
-        originCode: 'BOM', // Hardcoding origin for now
+        originCode: originCode,
       }),
     ]);
 
