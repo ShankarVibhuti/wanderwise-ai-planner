@@ -44,7 +44,7 @@ export default function ItineraryDisplay({ options }: ItineraryDisplayProps) {
   return (
     <>
       <div className="flex items-center justify-between mb-4">
-        <h2 className="font-headline text-3xl text-primary">We found {options.length} trips for you!</h2>
+        <h2 className="font-headline text-3xl text-primary">Your trip is ready!</h2>
          <div className="flex gap-2">
             <Button variant="outline" onClick={handleShare}>
               <Share2 className="mr-2" /> Share
@@ -54,26 +54,28 @@ export default function ItineraryDisplay({ options }: ItineraryDisplayProps) {
             </Button>
           </div>
       </div>
-       <div className="grid grid-cols-3 gap-4 mb-8">
-        {options.map((option) => (
-           <Card 
-            key={option.id}
-            onClick={() => handleSelectOption(option)}
-            className={cn("cursor-pointer transition-all hover:shadow-xl", selectedOption.id === option.id ? "ring-2 ring-primary shadow-xl" : "shadow-md")}
-           >
-             <CardHeader>
-               <CardTitle className="font-headline text-lg flex items-center justify-between">
-                 {option.title}
-                 <Sparkles className={cn("w-5 h-5 text-muted-foreground", selectedOption.id === option.id && "text-primary")}/>
-               </CardTitle>
-               <CardDescription className="text-xs">{option.description}</CardDescription>
-             </CardHeader>
-             <CardFooter>
-                <div className="text-lg font-bold text-primary">${option.totalPrice.toLocaleString()}</div>
-             </CardFooter>
-           </Card>
-        ))}
-      </div>
+       {options.length > 1 && (
+        <div className="grid grid-cols-3 gap-4 mb-8">
+          {options.map((option) => (
+            <Card 
+              key={option.id}
+              onClick={() => handleSelectOption(option)}
+              className={cn("cursor-pointer transition-all hover:shadow-xl", selectedOption.id === option.id ? "ring-2 ring-primary shadow-xl" : "shadow-md")}
+            >
+              <CardHeader>
+                <CardTitle className="font-headline text-lg flex items-center justify-between">
+                  {option.title}
+                  <Sparkles className={cn("w-5 h-5 text-muted-foreground", selectedOption.id === option.id && "text-primary")}/>
+                </CardTitle>
+                <CardDescription className="text-xs">{option.description}</CardDescription>
+              </CardHeader>
+              <CardFooter>
+                  <div className="text-lg font-bold text-primary">${option.totalPrice.toLocaleString()}</div>
+              </CardFooter>
+            </Card>
+          ))}
+        </div>
+      )}
 
 
       <Card className="overflow-hidden shadow-lg">

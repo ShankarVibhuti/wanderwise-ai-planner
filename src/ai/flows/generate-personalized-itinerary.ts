@@ -74,7 +74,7 @@ const ItineraryOptionSchema = z.object({
 });
 
 const GeneratePersonalizedItineraryOutputSchema = z.object({
-  itineraries: z.array(ItineraryOptionSchema).describe('An array of 3 distinct itinerary options.'),
+  itineraries: z.array(ItineraryOptionSchema).describe('An array containing ONE itinerary option.'),
 });
 
 export type GeneratePersonalizedItineraryOutput = z.infer<
@@ -91,7 +91,7 @@ const generateItineraryBasePrompt = ai.definePrompt({
   name: 'generateItineraryBasePrompt',
   input: { schema: GeneratePersonalizedItineraryInputSchema },
   output: { schema: GeneratePersonalizedItineraryOutputSchema },
-  prompt: `You are an expert travel agent. Your task is to generate THREE distinct, creative, and bookable multi-city travel itineraries based on user preferences.
+  prompt: `You are an expert travel agent. Your task is to generate ONE creative and bookable multi-city travel itinerary based on user preferences.
 
 User Preferences:
 - Origin: {{{origin}}}
@@ -103,7 +103,7 @@ User Preferences:
 - Travelers: {{{adults}}} Adults, {{{children}}} Children
 
 Your Task:
-1.  **Create 3 Itinerary Options**: For each option, you must generate:
+1.  **Create 1 Itinerary Option**: For this option, you must generate:
     - A unique \`id\` and a catchy \`title\` (e.g., 'Golden Triangle Discovery', 'Coastal India Escape').
     - A compelling \`description\`.
     - A detailed day-by-day \`plan\` that covers the entire multi-city journey. Each activity in the plan MUST have a description AND a valid latitude/longitude \`location\`. The plan should be logical, covering the destinations in a sensible order.
@@ -111,7 +111,7 @@ Your Task:
     - An estimated \`totalPrice\` (for now, just estimate hotel costs, flights will be added later).
     - An EMPTY array for \`flights\` and \`precautions\`. These will be populated in a later step.
 
-Ensure the final output strictly adheres to the JSON schema, with three complete itinerary objects in the 'itineraries' array.
+Ensure the final output strictly adheres to the JSON schema, with ONE complete itinerary object in the 'itineraries' array.
 `,
 });
 
@@ -124,48 +124,51 @@ const generatePersonalizedItineraryFlow = ai.defineFlow(
   async (input) => {
     // Step 1: Generate the base itinerary (plan, hotels)
     const { output: baseItinerary } = await generateItineraryBasePrompt(input);
-    if (!baseItinerary) throw new Error('Failed to generate base itinerary.');
-
-    // Step 2: Enrich with flight and weather data
-    for (const itinerary of baseItinerary.itineraries) {
-      // Fetch flights
-      const allLocations = [input.origin, ...input.destinations];
-      const flightLegs = [];
-      for (let i = 0; i < allLocations.length - 1; i++) {
-        flightLegs.push({ from: allLocations[i], to: allLocations[i + 1] });
-      }
-
-      for (const leg of flightLegs) {
-        const fromIata = findIataCode(leg.from);
-        const toIata = findIataCode(leg.to);
-        if (fromIata && toIata) {
-          try {
-            const flights = await getFlights({ origin: fromIata, destination: toIata });
-            itinerary.flights.push(...flights);
-          } catch (e) {
-            console.error(`Could not fetch flights for ${fromIata} to ${toIata}:`, e);
-          }
-        }
-      }
-
-      // Fetch weather and create precautions
-      const weatherPrecautions = [];
-      for (const destination of input.destinations) {
-        try {
-          const weather = await getWeather({ location: destination });
-          if (weather.temperature < 10) {
-            weatherPrecautions.push(`Pack warm clothes for ${destination}.`);
-          }
-          if (weather.clouds > 60 || weather.description.includes('rain')) {
-             weatherPrecautions.push(`Bring an umbrella or raincoat for potential rain in ${destination}.`);
-          }
-        } catch(e) {
-            console.error(`Could not fetch weather for ${destination}:`, e);
-        }
-      }
-      itinerary.precautions = weatherPrecautions;
+    if (!baseItinerary || !baseItinerary.itineraries || baseItinerary.itineraries.length === 0) {
+      throw new Error('Failed to generate base itinerary.');
     }
 
-    return baseItinerary;
+    // Since we now only expect one itinerary, we work with the first element.
+    const itinerary = baseItinerary.itineraries[0];
+
+    // Step 2: Enrich with flight and weather data
+    const allLocations = [input.origin, ...input.destinations];
+    const flightLegs = [];
+    for (let i = 0; i < allLocations.length - 1; i++) {
+      flightLegs.push({ from: allLocations[i], to: allLocations[i + 1] });
+    }
+
+    for (const leg of flightLegs) {
+      const fromIata = findIataCode(leg.from);
+      const toIata = findIataCode(leg.to);
+      if (fromIata && toIata) {
+        try {
+          const flights = await getFlights({ origin: fromIata, destination: toIata });
+          itinerary.flights.push(...flights);
+        } catch (e) {
+          console.error(`Could not fetch flights for ${fromIata} to ${toIata}:`, e);
+        }
+      }
+    }
+
+    // Fetch weather and create precautions
+    const weatherPrecautions = [];
+    for (const destination of input.destinations) {
+      try {
+        const weather = await getWeather({ location: destination });
+        if (weather.temperature < 10) {
+          weatherPrecautions.push(`Pack warm clothes for ${destination}.`);
+        }
+        if (weather.clouds > 60 || weather.description.includes('rain')) {
+           weatherPrecautions.push(`Bring an umbrella or raincoat for potential rain in ${destination}.`);
+        }
+      } catch(e) {
+          console.error(`Could not fetch weather for ${destination}:`, e);
+      }
+    }
+    itinerary.precautions = weatherPrecautions;
+    
+    // Return the updated object in the expected structure
+    return { itineraries: [itinerary] };
   }
 );
