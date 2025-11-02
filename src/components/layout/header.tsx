@@ -1,6 +1,6 @@
 'use client';
 
-import { Wind, Globe, User } from 'lucide-react';
+import { Wind, Globe, User, Camera } from 'lucide-react';
 import Link from 'next/link';
 import {
   Select,
@@ -31,6 +31,11 @@ export default function Header() {
           </span>
         </Link>
         <div className="flex items-center gap-4">
+          <Link href="/ar-lens">
+            <Button variant="outline">
+              <Camera className="mr-2" /> AR City Lens
+            </Button>
+          </Link>
           <Select defaultValue="en">
             <SelectTrigger className="w-[120px] text-sm focus:ring-accent">
               <Globe className="mr-2 h-4 w-4" />

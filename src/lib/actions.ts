@@ -2,7 +2,8 @@
 
 import { z } from 'zod';
 import { generatePersonalizedItinerary } from '@/ai/flows/generate-personalized-itinerary';
-import type { ItineraryResult } from './types';
+import { recognizeLandmarkFlow } from '@/ai/flows/recognize-landmark';
+import type { ItineraryResult, LandmarkInfo } from './types';
 
 const ItineraryFormSchema = z.object({
   origin: z.string().min(1, 'Origin is required.'),
@@ -62,6 +63,27 @@ export async function getFullItinerary(formData: ItineraryFormData): Promise<{
   } catch (error) {
     console.error('Error generating full itinerary:', error);
     // Try to provide a more specific error message if available
+    const errorMessage = error instanceof Error ? error.message : 'Failed to communicate with the AI. Please try again later.';
+    return { success: false, error: errorMessage };
+  }
+}
+
+export async function recognizeLandmark(photoDataUri: string): Promise<{
+  success: boolean;
+  data?: LandmarkInfo;
+  error?: string;
+}> {
+  if (!photoDataUri) {
+    return { success: false, error: 'No image data provided.' };
+  }
+  try {
+    const result = await recognizeLandmarkFlow({ photoDataUri });
+    return {
+      success: true,
+      data: result,
+    };
+  } catch (error) {
+     console.error('Error recognizing landmark:', error);
     const errorMessage = error instanceof Error ? error.message : 'Failed to communicate with the AI. Please try again later.';
     return { success: false, error: errorMessage };
   }

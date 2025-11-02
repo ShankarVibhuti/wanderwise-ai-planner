@@ -22,7 +22,7 @@ export type Flight = {
 export type ItineraryOption = {
   id: string;
   title: string;
-  description: string;
+  description:string;
   plan: DayPlan[];
   hotels: Hotel[];
   flights: Flight[];
@@ -33,3 +33,10 @@ export type ItineraryOption = {
 export type ItineraryResult = {
   itineraries: ItineraryOption[];
 };
+
+export type LandmarkInfo = {
+    isLandmark: boolean;
+    name: string;
+    description: string;
+    facts: string[];
+}
