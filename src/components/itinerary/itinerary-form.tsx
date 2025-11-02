@@ -1,10 +1,10 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { useFieldArray, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { format } from 'date-fns';
-import { Calendar as CalendarIcon, Wand2, Plus, Minus, User, Baby } from 'lucide-react';
+import { Calendar as CalendarIcon, Wand2, Plus, Minus, Trash2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -41,9 +41,7 @@ const formSchema = z.object({
   origin: z.string().min(2, {
     message: 'Origin must be at least 2 characters.',
   }),
-  destination: z.string().min(2, {
-    message: 'Destination must be at least 2 characters.',
-  }),
+  destinations: z.array(z.object({ value: z.string().min(2, "Destination must be at least 2 characters.")})).min(1, 'At least one destination is required.'),
   travelDates: z.object({
     from: z.date({ required_error: 'A start date is required.' }),
     to: z.date().optional(),
@@ -66,7 +64,7 @@ export default function ItineraryForm({ onSubmit, isLoading }: ItineraryFormProp
     resolver: zodResolver(formSchema),
     defaultValues: {
       origin: 'Mumbai, India',
-      destination: 'Goa, India',
+      destinations: [{ value: 'Goa, India' }],
       travelDates: {
         from: new Date(),
         to: new Date(new Date().setDate(new Date().getDate() + 7)),
@@ -78,6 +76,17 @@ export default function ItineraryForm({ onSubmit, isLoading }: ItineraryFormProp
     },
   });
 
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: "destinations"
+  });
+
+  const handleFormSubmit = (values: z.infer<typeof formSchema>) => {
+    const destinationValues = values.destinations.map(d => d.value);
+    onSubmit({ ...values, destinations: destinationValues as any });
+  };
+
+
   return (
     <Card className="sticky top-24 shadow-lg">
       <CardHeader>
@@ -86,7 +95,7 @@ export default function ItineraryForm({ onSubmit, isLoading }: ItineraryFormProp
       </CardHeader>
       <CardContent>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+          <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-6">
              <FormField
               control={form.control}
               name="origin"
@@ -100,19 +109,42 @@ export default function ItineraryForm({ onSubmit, isLoading }: ItineraryFormProp
                 </FormItem>
               )}
             />
-            <FormField
-              control={form.control}
-              name="destination"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Destination</FormLabel>
-                  <FormControl>
-                    <Input placeholder="e.g., Goa, India" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            
+            <div>
+              <FormLabel>Destinations</FormLabel>
+              <div className="space-y-2 mt-2">
+                {fields.map((field, index) => (
+                  <FormField
+                    control={form.control}
+                    key={field.id}
+                    name={`destinations.${index}.value`}
+                    render={({ field }) => (
+                      <FormItem>
+                        <div className="flex items-center gap-2">
+                          <FormControl>
+                            <Input {...field} placeholder={`City ${index + 1}`} />
+                          </FormControl>
+                          <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)} disabled={fields.length <= 1}>
+                            <Trash2 className="h-4 w-4 text-destructive" />
+                          </Button>
+                        </div>
+                         <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                ))}
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="mt-2"
+                onClick={() => append({ value: "" })}
+              >
+                <Plus className="mr-2 h-4 w-4" /> Add Destination
+              </Button>
+            </div>
+
 
             <FormField
               control={form.control}

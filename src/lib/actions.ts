@@ -10,7 +10,7 @@ import type { ItineraryResult, LandmarkInfo, ItineraryOption, ContextualRecommen
 
 const ItineraryFormSchema = z.object({
   origin: z.string().min(1, 'Origin is required.'),
-  destination: z.string().min(1, 'Destination is required.'),
+  destinations: z.array(z.string()).min(1, 'At least one destination is required.'),
   travelDates: z.object({
     from: z.date(),
     to: z.date().optional(),
@@ -40,7 +40,7 @@ export async function getFullItinerary(formData: ItineraryFormData): Promise<{
     return { success: false, error: 'Invalid form data. Please check your inputs.' };
   }
   
-  const { origin, destination, travelDates, budget, interests, adults, children } = validatedForm.data;
+  const { origin, destinations, travelDates, budget, interests, adults, children } = validatedForm.data;
   const tripDuration = calculateTripDuration(travelDates.from, travelDates.to);
 
   try {
@@ -50,7 +50,7 @@ export async function getFullItinerary(formData: ItineraryFormData): Promise<{
 
     const result = await generatePersonalizedItinerary({
         origin,
-        destination,
+        destinations,
         budget,
         tripDuration,
         interests,

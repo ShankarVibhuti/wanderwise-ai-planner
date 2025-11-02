@@ -21,6 +21,8 @@ const locationToIata: { [key: string]: string } = {
     'london, uk': 'LHR',
     'tokyo, japan': 'HND',
     'mumbai, india': 'BOM',
+    'delhi, india': 'DEL',
+    'jaipur, india': 'JAI',
 };
 
 const GeneratePersonalizedItineraryInputSchema = z.object({
@@ -31,7 +33,7 @@ const GeneratePersonalizedItineraryInputSchema = z.object({
       'A list of interests, e.g., heritage, nightlife, adventure, etc.'
     ),
   travelDates: z.string().describe('The travel dates in ISO format.'),
-  destination: z.string().describe('The destination for the trip.'),
+  destinations: z.array(z.string()).describe('The list of destination cities for the trip.'),
   origin: z.string().describe('The origin of the trip.'),
   tripDuration: z.number().describe('The duration of the trip in days.'),
   adults: z.number().describe('Number of adults traveling.'),
@@ -67,9 +69,9 @@ const ItineraryOptionSchema = z.object({
   id: z.string().describe("A unique ID for this itinerary option, e.g., 'budget-adventure'."),
   title: z.string().describe("A catchy title for this itinerary option, e.g., 'Budget Adventure'."),
   description: z.string().describe("A brief summary of what this itinerary option offers."),
-  plan: z.array(DayPlanSchema).describe("The day-by-day plan for the trip."),
-  hotels: z.array(HotelSchema).describe("A list of 2-3 hotel options (e.g., budget, mid-range, luxury)."),
-  flights: z.array(FlightSchema).describe("A list of recommended flights for this option."),
+  plan: z.array(DayPlanSchema).describe("The day-by-day plan for the trip, covering all destinations."),
+  hotels: z.array(HotelSchema).describe("A list of 2-3 hotel options (e.g., budget, mid-range, luxury) for each destination."),
+  flights: z.array(FlightSchema).describe("A list of recommended flights for this option, including flights between destinations."),
   totalPrice: z.number().describe("The estimated total price for this itinerary, including flights and hotels for all travelers."),
   precautions: z.array(z.string()).describe("A list of weather-based precautions or sightseeing suggestions (e.g., 'Chance of rain, pack an umbrella.')."),
 });
@@ -93,13 +95,13 @@ const generatePersonalizedItineraryPrompt = ai.definePrompt({
   input: { schema: GeneratePersonalizedItineraryInputSchema },
   output: { schema: GeneratePersonalizedItineraryOutputSchema },
   tools: [getFlights, getWeather],
-  prompt: `You are an expert travel agent that creates personalized, bookable travel itineraries.
+  prompt: `You are an expert travel agent that creates personalized, bookable travel itineraries for multi-city trips.
 
 Based on the user's preferences, generate exactly THREE distinct itinerary options. Each option should cater to a slightly different style or focus (e.g., one budget-focused, one luxury-focused, one balanced).
 
 User Preferences:
 - Origin: {{{origin}}}
-- Destination: {{{destination}}}
+- Destinations: {{#each destinations}}{{{this}}}{{#unless @last}}, {{/unless}}{{/each}}
 - Travel Dates: {{{travelDates}}}
 - Trip Duration: {{{tripDuration}}} days
 - Budget: Approx. \${{{budget}}} USD per person
@@ -107,18 +109,24 @@ User Preferences:
 - Travelers: {{{adults}}} Adults, {{{children}}} Children
 
 Your Task:
-1.  **Use Tools**:
-    - Call the \`getWeather\` tool for the destination to get a forecast. Use this to add relevant precautions or suggestions to the \`precautions\` array for each itinerary. For example, if it's rainy, suggest indoor activities. If it's clear and the user likes stargazing, mention it's a good time for that.
-    - Call the \`getFlights\` tool using the origin and destination IATA codes. Select a few of the best flight options to include in EACH of the three itineraries. The flight price should be factored into the \`totalPrice\` for each option.
+1.  **Create a Logical Route**: Create a logical travel plan that covers all the destinations. Allocate a reasonable number of days to each city based on the total trip duration. The daily plan should flow logically from one city to the next.
 
-2.  **Create 3 Itinerary Options**: For each of the three options, you must generate:
-    - A unique \`id\` and a catchy \`title\` (e.g., 'Relaxed Goa Getaway', 'Adventure in Paris').
+2.  **Use Tools**:
+    - Call the \`getWeather\` tool for each destination to get forecasts. Use this to add relevant precautions or suggestions to the \`precautions\` array for each itinerary.
+    - Call the \`getFlights\` tool to find flights:
+        - From the origin city to the first destination.
+        - Between each of the destination cities in sequence.
+        - From the last destination back to the origin city.
+    - Select the best flight options to include in EACH of the three itineraries. The flight prices should be factored into the \`totalPrice\` for each option.
+
+3.  **Create 3 Itinerary Options**: For each of the three options, you must generate:
+    - A unique \`id\` and a catchy \`title\` (e.g., 'Golden Triangle Discovery', 'Coastal India Escape').
     - A compelling \`description\`.
-    - A detailed day-by-day \`plan\`.
-    - A list of 2-3 diverse \`hotels\` (e.g., a budget, mid-range, and luxury option), including realistic names, ratings, and price per night.
-    - A list of suitable \`flights\` from the tool call.
+    - A detailed day-by-day \`plan\` that covers the entire multi-city journey.
+    - A list of 2-3 diverse \`hotels\` for each city in the itinerary.
+    - A list of all necessary \`flights\` (origin -> city 1, city 1 -> city 2, ..., last city -> origin).
     - A list of weather-related \`precautions\`.
-    - An estimated \`totalPrice\`, which is the sum of the flight costs for all travelers and hotel costs for the trip duration. Be realistic with the pricing.
+    - An estimated \`totalPrice\`, which is the sum of all flight costs for all travelers and hotel costs for the entire trip duration. Be realistic with the pricing.
     
 Ensure the final output strictly adheres to the JSON schema, with three complete itinerary objects in the 'itineraries' array.
 `,
@@ -132,17 +140,14 @@ const generatePersonalizedItineraryFlow = ai.defineFlow(
   },
   async (input) => {
     
-    const destinationCode = locationToIata[input.destination.toLowerCase()];
-    const originCode = locationToIata[input.origin.toLowerCase()];
-
-    if (!destinationCode || !originCode) {
-        throw new Error('Could not determine airport codes for the given origin/destination.');
+    const allLocations = [input.origin, ...input.destinations];
+    for (const location of allLocations) {
+      if (!locationToIata[location.toLowerCase()]) {
+        throw new Error(`Could not determine airport code for "${location}".`);
+      }
     }
     
-    // The prompt will orchestrate the tool calls.
-    const { output } = await generatePersonalizedItineraryPrompt({
-        ...input,
-    });
+    const { output } = await generatePersonalizedItineraryPrompt(input);
     
     return output!;
   }
