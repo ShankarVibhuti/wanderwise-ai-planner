@@ -1,12 +1,12 @@
 'use client';
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import Header from '@/components/layout/header';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { Camera, ScanLine, Sparkles, Loader2, AlertTriangle, Send, MessageSquare, Mic } from 'lucide-react';
+import { Camera, ScanLine, Sparkles, Loader2, AlertTriangle, Send, MessageSquare, Mic, StopCircle, Ear } from 'lucide-react';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { recognizeLandmark, getContextualRecommendation } from '@/lib/actions';
+import { recognizeLandmark, getContextualRecommendation, getSpokenResponse } from '@/lib/actions';
 import type { LandmarkInfo, ContextualRecommendation } from '@/lib/types';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -17,19 +17,35 @@ type ChatMessage = {
   recommendations?: ContextualRecommendation[];
 }
 
+type AssistantState = 'idle' | 'listening' | 'thinking' | 'speaking';
+
+// Add SpeechRecognition type to window
+declare global {
+  interface Window {
+    SpeechRecognition: any;
+    webkitSpeechRecognition: any;
+  }
+}
+
 export default function ArLensPage() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const recognitionRef = useRef<any>(null);
+
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const [isScanning, setIsScanning] = useState(false);
-  const [isThinking, setIsThinking] = useState(false);
   const [landmarkInfo, setLandmarkInfo] = useState<LandmarkInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
 
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [chatInput, setChatInput] = useState('');
+  const [assistantState, setAssistantState] = useState<AssistantState>('idle');
   
+  const isThinking = assistantState === 'thinking';
+
+  // Effect for camera permission
   useEffect(() => {
     const getCameraPermission = async () => {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -66,6 +82,38 @@ export default function ArLensPage() {
     };
   }, [toast]);
 
+  // Effect for Speech Recognition setup
+  useEffect(() => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRecognition) {
+      const recognition = new SpeechRecognition();
+      recognition.continuous = false;
+      recognition.interimResults = false;
+      recognition.lang = 'en-US';
+
+      recognition.onresult = (event: any) => {
+        const transcript = event.results[0][0].transcript;
+        handleVoiceQuery(transcript);
+      };
+
+      recognition.onerror = (event: any) => {
+        console.error('Speech recognition error', event.error);
+        toast({ variant: 'destructive', title: 'Voice Error', description: 'Could not recognize speech.' });
+        setAssistantState('idle');
+      };
+
+      recognition.onend = () => {
+        if (assistantState === 'listening') {
+          setAssistantState('idle');
+        }
+      };
+      
+      recognitionRef.current = recognition;
+    } else {
+        console.warn('Speech Recognition not supported in this browser.');
+    }
+  }, [assistantState]); // dependency array needs assistantState to get latest state
+
   const handleScan = async () => {
     if (!videoRef.current || !canvasRef.current) return;
     setIsScanning(true);
@@ -101,34 +149,94 @@ export default function ArLensPage() {
     setIsScanning(false);
   };
   
+  const processChatQuery = async (query: string) => {
+      const newMessages: ChatMessage[] = [...chatMessages, { sender: 'user', text: query }];
+      setChatMessages(newMessages);
+      setAssistantState('thinking');
+      
+      try {
+          const context = landmarkInfo ? JSON.stringify(landmarkInfo) : "No landmark context.";
+          const result = await getContextualRecommendation(query, context);
+          
+          let aiResponseText = 'Sorry, I had trouble with that.';
+          if (result.success && result.data && result.data.recommendations.length > 0) {
+              const firstRecommendation = result.data.recommendations[0];
+              aiResponseText = `${firstRecommendation.title}. ${firstRecommendation.description}`;
+              setChatMessages([...newMessages, {sender: 'ai', text: '', recommendations: result.data.recommendations}]);
+          } else {
+              if (result.error) aiResponseText = result.error;
+              setChatMessages([...newMessages, {sender: 'ai', text: aiResponseText }]);
+          }
+          return aiResponseText;
+      } catch(e: any) {
+          const errorMessage = e.message || 'An unexpected error occurred.';
+          setChatMessages([...newMessages, {sender: 'ai', text: errorMessage}]);
+          return errorMessage;
+      }
+  }
+
   const handleChatSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if(!chatInput.trim() || isThinking) return;
-
-    const newMessages: ChatMessage[] = [...chatMessages, { sender: 'user', text: chatInput }];
-    setChatMessages(newMessages);
+    const query = chatInput;
     setChatInput('');
-    setIsThinking(true);
-
-    try {
-        const context = landmarkInfo ? JSON.stringify(landmarkInfo) : "No landmark context.";
-        const result = await getContextualRecommendation(chatInput, context);
-        if(result.success && result.data) {
-            setChatMessages([...newMessages, {sender: 'ai', text: '', recommendations: result.data.recommendations}]);
-        } else {
-             setChatMessages([...newMessages, {sender: 'ai', text: result.error || 'Sorry, I had trouble with that.'}]);
-        }
-    } catch(e: any) {
-        setChatMessages([...newMessages, {sender: 'ai', text: e.message || 'An unexpected error occurred.'}]);
-    }
-    setIsThinking(false);
+    await processChatQuery(query);
+    setAssistantState('idle');
   }
-  
+
   const handleVoiceAssistant = () => {
-      toast({
-          title: "Coming Soon!",
-          description: "The live voice assistant feature is currently under development."
-      });
+      if (!recognitionRef.current) {
+          toast({
+              variant: 'destructive',
+              title: "Not Supported",
+              description: "Voice recognition is not supported in your browser."
+          });
+          return;
+      }
+
+      if (assistantState === 'listening') {
+          recognitionRef.current.stop();
+          setAssistantState('idle');
+      } else {
+          setAssistantState('listening');
+          recognitionRef.current.start();
+      }
+  };
+
+  const handleVoiceQuery = async (query: string) => {
+    setAssistantState('thinking');
+    const aiTextResponse = await processChatQuery(query);
+    
+    setAssistantState('speaking');
+    try {
+        const ttsResult = await getSpokenResponse(aiTextResponse);
+        if (ttsResult.success && ttsResult.data && audioRef.current) {
+            audioRef.current.src = ttsResult.data.audioDataUri;
+            audioRef.current.play();
+            audioRef.current.onended = () => {
+                setAssistantState('idle');
+            };
+        } else {
+            toast({ variant: 'destructive', title: 'Audio Error', description: ttsResult.error || 'Could not play audio response.' });
+            setAssistantState('idle');
+        }
+    } catch(e) {
+        toast({ variant: 'destructive', title: 'TTS Error', description: 'Failed to generate speech.' });
+        setAssistantState('idle');
+    }
+  };
+  
+  const getAssistantButton = () => {
+      switch (assistantState) {
+          case 'listening':
+              return <><StopCircle className="mr-2 h-5 w-5 text-red-500 animate-pulse" /> Listening...</>;
+          case 'thinking':
+              return <><Loader2 className="mr-2 h-5 w-5 animate-spin" /> Thinking...</>;
+          case 'speaking':
+              return <><Ear className="mr-2 h-5 w-5 animate-pulse" /> Speaking...</>;
+          default:
+              return <><Mic className="mr-2 h-5 w-5"/> Voice Assistant</>;
+      }
   }
 
   return (
@@ -157,19 +265,20 @@ export default function ArLensPage() {
                     </div>
                 </CardContent>
                 <div className="p-4 border-t flex justify-center items-center gap-4">
-                    <Button onClick={handleScan} disabled={isScanning || hasCameraPermission !== true} size="lg">
+                    <Button onClick={handleScan} disabled={isScanning || hasCameraPermission !== true || assistantState !== 'idle'} size="lg">
                         {isScanning ? (
                             <><Loader2 className="mr-2 h-5 w-5 animate-spin" /> Scanning...</>
                         ) : (
                             <><ScanLine className="mr-2 h-5 w-5" /> Scan Landmark</>
                         )}
                     </Button>
-                    <Button onClick={handleVoiceAssistant} variant="outline" size="lg">
-                        <Mic className="mr-2 h-5 w-5"/> Voice Assistant
+                    <Button onClick={handleVoiceAssistant} disabled={isScanning} variant={assistantState === 'listening' ? 'destructive' : 'outline'} size="lg">
+                        {getAssistantButton()}
                     </Button>
                 </div>
             </Card>
             <canvas ref={canvasRef} className="hidden"></canvas>
+            <audio ref={audioRef} className="hidden"></audio>
             
             {isScanning && (
               <Card className="animate-pulse">
@@ -223,7 +332,7 @@ export default function ArLensPage() {
                             {chatMessages.length === 0 && (
                                 <div className="text-center text-muted-foreground p-8">
                                     <p>Scan a landmark and ask me anything about it!</p>
-                                    <p className="text-xs mt-2">e.g., "What's the best spot to take a photo?" or "Any good cafes nearby?"</p>
+                                    <p className="text-xs mt-2">Or, use the voice assistant to start a conversation.</p>
                                 </div>
                             )}
                             {chatMessages.map((msg, index) => (
@@ -259,9 +368,9 @@ export default function ArLensPage() {
                                 value={chatInput}
                                 onChange={(e) => setChatInput(e.target.value)}
                                 placeholder={landmarkInfo ? `Ask about ${landmarkInfo.name}...` : 'Ask me anything...'}
-                                disabled={isThinking}
+                                disabled={assistantState !== 'idle'}
                             />
-                            <Button type="submit" disabled={isThinking || !chatInput.trim()}>
+                            <Button type="submit" disabled={assistantState !== 'idle' || !chatInput.trim()}>
                                 <Send/>
                             </Button>
                         </form>
@@ -275,3 +384,5 @@ export default function ArLensPage() {
     </div>
   );
 }
+
+    

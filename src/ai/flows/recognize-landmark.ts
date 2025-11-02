@@ -2,9 +2,9 @@
 /**
  * @fileOverview An AI flow to recognize landmarks from images.
  *
- * - recognizeLandmarkFlow - A function that handles the landmark recognition process.
- * - RecognizeLandmarkInput - The input type for the recognizeLandmarkFlow function.
- * - RecognizeLandmarkOutput - The return type for the recognizeLandmarkFlow function.
+ * - recognizeLandmark - A function that handles the landmark recognition process.
+ * - RecognizeLandmarkInput - The input type for the recognizeLandmark function.
+ * - RecognizeLandmarkOutput - The return type for the recognizeLandmark function.
  */
 
 import { ai } from '@/ai/genkit';
@@ -48,7 +48,7 @@ Your Task:
 Image to analyze: {{media url=photoDataUri}}`,
 });
 
-export const recognizeLandmarkFlow = ai.defineFlow(
+const recognizeLandmarkFlow = ai.defineFlow(
   {
     name: 'recognizeLandmarkFlow',
     inputSchema: RecognizeLandmarkInputSchema,
@@ -59,3 +59,5 @@ export const recognizeLandmarkFlow = ai.defineFlow(
     return output!;
   }
 );
+
+    

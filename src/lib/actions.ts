@@ -2,7 +2,7 @@
 
 import { z } from 'zod';
 import { generatePersonalizedItinerary } from '@/ai/flows/generate-personalized-itinerary';
-import { recognizeLandmarkFlow } from '@/ai/flows/recognize-landmark';
+import { recognizeLandmark as recognizeLandmarkFlow } from '@/ai/flows/recognize-landmark';
 import { summarizeItineraryDetails } from '@/ai/flows/summarize-itinerary-details';
 import { provideContextAwareRecommendations } from '@/ai/flows/provide-context-aware-recommendations';
 import { textToSpeech } from '@/ai/flows/text-to-speech';
