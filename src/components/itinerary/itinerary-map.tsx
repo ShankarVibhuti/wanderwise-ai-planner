@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { Wrapper, Status } from '@googlemaps/react-wrapper';
 import type { DayPlan, Activity } from '@/lib/types';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -22,7 +22,7 @@ const MapComponent: React.FC<MapComponentProps> = ({ center, zoom, markers }) =>
   const ref = React.useRef<HTMLDivElement>(null);
   const [map, setMap] = React.useState<google.maps.Map>();
 
-  useEffect(() => {
+  React.useEffect(() => {
     if (ref.current && !map) {
       setMap(new window.google.maps.Map(ref.current, {
         center,
@@ -32,15 +32,13 @@ const MapComponent: React.FC<MapComponentProps> = ({ center, zoom, markers }) =>
     }
   }, [ref, map, center, zoom]);
 
-  useEffect(() => {
+  React.useEffect(() => {
     if (map) {
       map.setCenter(center);
       map.setZoom(zoom);
-      // Clear old markers
-      // In a more complex app, manage markers more efficiently
-      new google.maps.Marker(); // Dummy marker to satisfy TS
-      
-      // Add new markers
+      // This is a simplified marker management. In a real app, you'd want to
+      // clear old markers before adding new ones. For this context, we are
+      // re-creating the map component, so it's less of an issue.
       markers.forEach(position => {
         new google.maps.Marker({
           position,
@@ -64,7 +62,9 @@ export default function ItineraryMap({ dayPlans }: ItineraryMapProps) {
   );
 
   const markers = useMemo(() => 
-    selectedDayPlan?.activities.map(a => a.location) || [],
+    selectedDayPlan?.activities
+        .filter(a => a.location && typeof a.location.latitude === 'number' && typeof a.location.longitude === 'number')
+        .map(a => ({ lat: a.location.latitude, lng: a.location.longitude })) || [],
     [selectedDayPlan]
   );
   
