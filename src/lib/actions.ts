@@ -67,7 +67,7 @@ export async function getFullItinerary(formData: ItineraryFormData): Promise<{
     };
   } catch (error) {
     console.error('Error generating full itinerary:', error);
-    const errorMessage = error instanceof Error ? error.message : 'Failed to communicate with the AI. Please try again later.';
+    const errorMessage = error instanceof Error ? error.message : 'An unexpected response was received from the server.';
     return { success: false, error: errorMessage };
   }
 }
