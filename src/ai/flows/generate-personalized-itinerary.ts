@@ -10,6 +10,9 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
+import { getWeather } from '@/ai/tools/weather';
+import { getFlights } from '@/ai/tools/flights';
+import { findIataCode } from '@/lib/iata';
 
 const GeneratePersonalizedItineraryInputSchema = z.object({
   budget: z.number().describe('The budget for the trip in USD per person.'),
@@ -84,13 +87,11 @@ export async function generatePersonalizedItinerary(
   return generatePersonalizedItineraryFlow(input);
 }
 
-const generatePersonalizedItineraryPrompt = ai.definePrompt({
-  name: 'generatePersonalizedItineraryPrompt',
+const generateItineraryBasePrompt = ai.definePrompt({
+  name: 'generateItineraryBasePrompt',
   input: { schema: GeneratePersonalizedItineraryInputSchema },
   output: { schema: GeneratePersonalizedItineraryOutputSchema },
-  prompt: `You are an expert travel agent that creates personalized, bookable travel itineraries for multi-city trips.
-
-Based on the user's preferences, generate exactly THREE distinct itinerary options. Each option should cater to a slightly different style or focus (e.g., one budget-focused, one luxury-focused, one balanced).
+  prompt: `You are an expert travel agent. Your task is to generate THREE distinct, creative, and bookable multi-city travel itineraries based on user preferences.
 
 User Preferences:
 - Origin: {{{origin}}}
@@ -102,17 +103,14 @@ User Preferences:
 - Travelers: {{{adults}}} Adults, {{{children}}} Children
 
 Your Task:
-1.  **Create a Logical Route**: Create a logical travel plan that covers all the destinations. Allocate a reasonable number of days to each city based on the total trip duration. The daily plan should flow logically from one city to the next. For each activity, you MUST provide its precise latitude and longitude.
-
-2.  **Create 3 Itinerary Options**: For each of the three options, you must generate:
+1.  **Create 3 Itinerary Options**: For each option, you must generate:
     - A unique \`id\` and a catchy \`title\` (e.g., 'Golden Triangle Discovery', 'Coastal India Escape').
     - A compelling \`description\`.
-    - A detailed day-by-day \`plan\` that covers the entire multi-city journey. Each activity in the plan must include accurate latitude and longitude.
+    - A detailed day-by-day \`plan\` that covers the entire multi-city journey. Each activity in the plan must include accurate latitude and longitude. The plan should be logical, covering the destinations in a sensible order.
     - A list of 2-3 diverse \`hotels\` for each city in the itinerary.
-    - An estimated \`totalPrice\`. Be realistic with the pricing based on hotel costs for the trip duration and travelers.
-    - For flights, just return an empty array for now.
-    - For precautions, just return an empty array for now.
-    
+    - An estimated \`totalPrice\` (for now, just estimate hotel costs, flights will be added later).
+    - An EMPTY array for \`flights\` and \`precautions\`. These will be populated in a later step.
+
 Ensure the final output strictly adheres to the JSON schema, with three complete itinerary objects in the 'itineraries' array.
 `,
 });
@@ -124,7 +122,50 @@ const generatePersonalizedItineraryFlow = ai.defineFlow(
     outputSchema: GeneratePersonalizedItineraryOutputSchema,
   },
   async (input) => {
-    const { output } = await generatePersonalizedItineraryPrompt(input);
-    return output!;
+    // Step 1: Generate the base itinerary (plan, hotels)
+    const { output: baseItinerary } = await generateItineraryBasePrompt(input);
+    if (!baseItinerary) throw new Error('Failed to generate base itinerary.');
+
+    // Step 2: Enrich with flight and weather data
+    for (const itinerary of baseItinerary.itineraries) {
+      // Fetch flights
+      const allLocations = [input.origin, ...input.destinations];
+      const flightLegs = [];
+      for (let i = 0; i < allLocations.length - 1; i++) {
+        flightLegs.push({ from: allLocations[i], to: allLocations[i + 1] });
+      }
+
+      for (const leg of flightLegs) {
+        const fromIata = findIataCode(leg.from);
+        const toIata = findIataCode(leg.to);
+        if (fromIata && toIata) {
+          try {
+            const flights = await getFlights({ origin: fromIata, destination: toIata });
+            itinerary.flights.push(...flights);
+          } catch (e) {
+            console.error(`Could not fetch flights for ${fromIata} to ${toIata}:`, e);
+          }
+        }
+      }
+
+      // Fetch weather and create precautions
+      const weatherPrecautions = [];
+      for (const destination of input.destinations) {
+        try {
+          const weather = await getWeather({ location: destination });
+          if (weather.temperature < 10) {
+            weatherPrecautions.push(`Pack warm clothes for ${destination}.`);
+          }
+          if (weather.clouds > 60 || weather.description.includes('rain')) {
+             weatherPrecautions.push(`Bring an umbrella or raincoat for potential rain in ${destination}.`);
+          }
+        } catch(e) {
+            console.error(`Could not fetch weather for ${destination}:`, e);
+        }
+      }
+      itinerary.precautions = weatherPrecautions;
+    }
+
+    return baseItinerary;
   }
 );
