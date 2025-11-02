@@ -15,15 +15,25 @@ import { getWeather } from '../tools/weather';
 
 // A simple map for demo purposes. In a real app, this would be more robust.
 const locationToIata: { [key: string]: string } = {
-    'goa, india': 'GOI',
-    'paris, france': 'CDG',
-    'new york, usa': 'JFK',
-    'london, uk': 'LHR',
-    'tokyo, japan': 'HND',
-    'mumbai, india': 'BOM',
-    'delhi, india': 'DEL',
-    'jaipur, india': 'JAI',
+    'goa': 'GOI',
+    'paris': 'CDG',
+    'new york': 'JFK',
+    'london': 'LHR',
+    'tokyo': 'HND',
+    'mumbai': 'BOM',
+    'delhi': 'DEL',
+    'jaipur': 'JAI',
 };
+
+function getIataCode(location: string): string | null {
+    const lowerLocation = location.toLowerCase();
+    for (const key in locationToIata) {
+        if (lowerLocation.includes(key)) {
+            return locationToIata[key];
+        }
+    }
+    return null;
+}
 
 const GeneratePersonalizedItineraryInputSchema = z.object({
   budget: z.number().describe('The budget for the trip in USD per person.'),
@@ -142,7 +152,7 @@ const generatePersonalizedItineraryFlow = ai.defineFlow(
     
     const allLocations = [input.origin, ...input.destinations];
     for (const location of allLocations) {
-      if (!locationToIata[location.toLowerCase()]) {
+      if (!getIataCode(location)) {
         throw new Error(`Could not determine airport code for "${location}".`);
       }
     }
