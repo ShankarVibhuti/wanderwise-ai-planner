@@ -34,17 +34,13 @@ export type GeneratePersonalizedItineraryInput = z.infer<
 >;
 
 const ActivitySchema = z.object({
-    description: z.string().describe("Detailed description of the activity."),
-    location: z.object({
-        latitude: z.number().describe("Latitude of the activity location."),
-        longitude: z.number().describe("Longitude of the activity location."),
-    }).describe("GPS coordinates for the activity."),
+    description: z.string().describe("Detailed description of the activity. Do not include location coordinates."),
 });
 
 const DayPlanSchema = z.object({
     day: z.string().describe("The day of the plan, e.g., 'Day 1'."),
     title: z.string().describe("A short, catchy title for the day's plan."),
-    activities: z.array(ActivitySchema).describe('A list of activities for the day, including their GPS locations.'),
+    activities: z.array(ActivitySchema).describe('A list of activities for the day.'),
 });
 
 const HotelSchema = z.object({
@@ -106,7 +102,7 @@ Your Task:
 1.  **Create 3 Itinerary Options**: For each option, you must generate:
     - A unique \`id\` and a catchy \`title\` (e.g., 'Golden Triangle Discovery', 'Coastal India Escape').
     - A compelling \`description\`.
-    - A detailed day-by-day \`plan\` that covers the entire multi-city journey. Each activity in the plan must include accurate latitude and longitude. The plan should be logical, covering the destinations in a sensible order.
+    - A detailed day-by-day \`plan\` that covers the entire multi-city journey. Each activity in the plan should have a description. Do NOT include latitude and longitude for activities. The plan should be logical, covering the destinations in a sensible order.
     - A list of 2-3 diverse \`hotels\` for each city in the itinerary.
     - An estimated \`totalPrice\` (for now, just estimate hotel costs, flights will be added later).
     - An EMPTY array for \`flights\` and \`precautions\`. These will be populated in a later step.
