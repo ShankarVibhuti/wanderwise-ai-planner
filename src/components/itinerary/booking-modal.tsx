@@ -52,7 +52,7 @@ export default function BookingModal({ isOpen, onOpenChange, itinerary }: Bookin
                 <Separator className="my-2"/>
                 <div className="flex justify-between font-bold text-lg">
                     <span>Total Price:</span>
-                    <span>${itinerary.totalPrice.toLocaleString()}</span>
+                    <span>₹{itinerary.totalPrice.toLocaleString('en-IN')}</span>
                 </div>
             </div>
           
@@ -87,7 +87,7 @@ export default function BookingModal({ isOpen, onOpenChange, itinerary }: Bookin
             size="lg"
           >
             <CheckCircle className="mr-2"/>
-            Confirm & Pay ${itinerary.totalPrice.toLocaleString()}
+            Confirm & Pay ₹{itinerary.totalPrice.toLocaleString('en-IN')}
           </Button>
         </DialogFooter>
       </DialogContent>

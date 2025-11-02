@@ -70,7 +70,7 @@ export default function ItineraryDisplay({ options }: ItineraryDisplayProps) {
                 <CardDescription className="text-xs">{option.description}</CardDescription>
               </CardHeader>
               <CardFooter>
-                  <div className="text-lg font-bold text-primary">${option.totalPrice.toLocaleString()}</div>
+                  <div className="text-lg font-bold text-primary">₹{option.totalPrice.toLocaleString('en-IN')}</div>
               </CardFooter>
             </Card>
           ))}
@@ -134,7 +134,7 @@ export default function ItineraryDisplay({ options }: ItineraryDisplayProps) {
                       <p className="text-sm text-muted-foreground">{hotel.description}</p>
                     </CardContent>
                     <CardFooter className="flex justify-between items-center">
-                       <div className="font-bold text-primary">${hotel.pricePerNight} <span className="text-sm font-normal text-muted-foreground">/ night</span></div>
+                       <div className="font-bold text-primary">₹{hotel.pricePerNight.toLocaleString('en-IN')} <span className="text-sm font-normal text-muted-foreground">/ night</span></div>
                        <Button variant="outline" size="sm">Select Hotel</Button>
                     </CardFooter>
                   </Card>
@@ -154,7 +154,7 @@ export default function ItineraryDisplay({ options }: ItineraryDisplayProps) {
                         </div>
                       </div>
                       <div className='text-right'>
-                        <p className="font-bold text-primary">${item.price}</p>
+                        <p className="font-bold text-primary">₹{item.price.toLocaleString('en-IN')}</p>
                         <Link href={item.link} target="_blank" rel="noopener noreferrer" className="text-xs text-accent hover:underline">
                             View Deal
                         </Link>

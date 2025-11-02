@@ -15,7 +15,7 @@ import { getFlights } from '@/ai/tools/flights';
 import { findIataCode } from '@/lib/iata';
 
 const GeneratePersonalizedItineraryInputSchema = z.object({
-  budget: z.number().describe('The budget for the trip in USD per person.'),
+  budget: z.number().describe('The budget for the trip in INR per person.'),
   interests: z
     .array(z.string())
     .describe(
@@ -50,7 +50,7 @@ const DayPlanSchema = z.object({
 const HotelSchema = z.object({
     name: z.string().describe("The name of the hotel."),
     rating: z.number().min(1).max(5).describe("The hotel's star rating (1-5)."),
-    pricePerNight: z.number().describe("The price per night for the hotel."),
+    pricePerNight: z.number().describe("The price per night for the hotel in INR."),
     description: z.string().describe("A brief description of the hotel."),
 });
 
@@ -69,7 +69,7 @@ const ItineraryOptionSchema = z.object({
   plan: z.array(DayPlanSchema).describe("The day-by-day plan for the trip, covering all destinations."),
   hotels: z.array(HotelSchema).describe("A list of 2-3 hotel options (e.g., budget, mid-range, luxury) for each destination."),
   flights: z.array(FlightSchema).describe("A list of recommended flights for this option, including flights between destinations."),
-  totalPrice: z.number().describe("The estimated total price for this itinerary, including flights and hotels for all travelers."),
+  totalPrice: z.number().describe("The estimated total price for this itinerary, including flights and hotels for all travelers, in INR."),
   precautions: z.array(z.string()).describe("A list of weather-based precautions or sightseeing suggestions (e.g., 'Chance of rain, pack an umbrella.')."),
 });
 
@@ -104,7 +104,7 @@ User Preferences:
 - Destinations: {{#each destinations}}{{{this}}}{{#unless @last}}, {{/unless}}{{/each}}
 - Travel Dates: {{{travelDates}}}
 - Trip Duration: {{{tripDuration}}} days
-- Budget: Approx. \${{{budget}}} USD per person
+- Budget: Approx. ₹{{{budget}}} INR per person
 - Interests: {{#each interests}}{{{this}}}{{#unless @last}}, {{/unless}}{{/each}}
 - Travelers: {{{adults}}} Adults, {{{children}}} Children
 
@@ -113,8 +113,8 @@ Your Task:
     - It must have a unique \`id\` and a catchy \`title\` reflecting its theme (e.g., 'Golden Triangle on a Shoestring', 'Coastal India Comfort', 'Luxury Heritage Tour').
     - A compelling \`description\`.
     - A detailed day-by-day \`plan\` that covers the entire multi-city journey. Each activity MUST have a description AND a valid latitude/longitude \`location\`.
-    - A list of 2-3 diverse \`hotels\` for each city, appropriate for the '{{{optionType}}}' budget level.
-    - An estimated \`totalPrice\`.
+    - A list of 2-3 diverse \`hotels\` for each city, appropriate for the '{{{optionType}}}' budget level. Prices must be in INR.
+    - An estimated \`totalPrice\` in INR.
     - An EMPTY array for \`flights\` and \`precautions\`. These will be populated later.
 
 Ensure the final output strictly adheres to the JSON schema.

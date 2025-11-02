@@ -46,7 +46,7 @@ const formSchema = z.object({
     from: z.date({ required_error: 'A start date is required.' }),
     to: z.date().optional(),
   }),
-  budget: z.number().min(100).max(10000),
+  budget: z.number().min(100).max(1000000),
   interests: z.array(z.string()).refine((value) => value.some((item) => item), {
     message: 'You have to select at least one interest.',
   }),
@@ -69,7 +69,7 @@ export default function ItineraryForm({ onSubmit, isLoading }: ItineraryFormProp
         from: new Date(),
         to: new Date(new Date().setDate(new Date().getDate() + 7)),
       },
-      budget: 1000,
+      budget: 80000,
       interests: ['heritage'],
       adults: 2,
       children: 0,
@@ -229,17 +229,17 @@ export default function ItineraryForm({ onSubmit, isLoading }: ItineraryFormProp
               name="budget"
               render={({ field: { value, onChange } }) => (
                 <FormItem>
-                  <FormLabel>Budget (USD per person)</FormLabel>
+                  <FormLabel>Budget (INR per person)</FormLabel>
                   <FormControl>
                     <Slider
                       min={100}
-                      max={10000}
-                      step={100}
+                      max={1000000}
+                      step={1000}
                       defaultValue={[value]}
                       onValueChange={(values) => onChange(values[0])}
                     />
                   </FormControl>
-                  <FormDescription className="text-right font-medium text-primary">${value.toLocaleString()}</FormDescription>
+                  <FormDescription className="text-right font-medium text-primary">₹{value.toLocaleString('en-IN')}</FormDescription>
                 </FormItem>
               )}
             />
