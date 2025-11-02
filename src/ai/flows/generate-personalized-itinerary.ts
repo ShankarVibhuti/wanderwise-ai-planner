@@ -48,6 +48,7 @@ const GeneratePersonalizedItineraryInputSchema = z.object({
   tripDuration: z.number().describe('The duration of the trip in days.'),
   adults: z.number().describe('Number of adults traveling.'),
   children: z.number().describe('Number of children traveling.'),
+  iataCodes: z.record(z.string()).describe('A mapping of city names to their IATA airport codes.'),
 });
 
 export type GeneratePersonalizedItineraryInput = z.infer<
@@ -103,9 +104,21 @@ export type GeneratePersonalizedItineraryOutput = z.infer<
 >;
 
 export async function generatePersonalizedItinerary(
-  input: GeneratePersonalizedItineraryInput
+  input: Omit<GeneratePersonalizedItineraryInput, 'iataCodes'>
 ): Promise<GeneratePersonalizedItineraryOutput> {
-  return generatePersonalizedItineraryFlow(input);
+  
+  const allLocations = [input.origin, ...input.destinations];
+  const iataCodes: Record<string, string> = {};
+
+  for (const location of allLocations) {
+    const code = getIataCode(location);
+    if (!code) {
+      throw new Error(`Could not determine airport code for "${location}".`);
+    }
+    iataCodes[location] = code;
+  }
+  
+  return generatePersonalizedItineraryFlow({ ...input, iataCodes });
 }
 
 const generatePersonalizedItineraryPrompt = ai.definePrompt({
@@ -126,12 +139,17 @@ User Preferences:
 - Interests: {{#each interests}}{{{this}}}{{#unless @last}}, {{/unless}}{{/each}}
 - Travelers: {{{adults}}} Adults, {{{children}}} Children
 
+Airport Codes Provided:
+{{#each iataCodes}}
+- {{{@key}}}: {{{this}}}
+{{/each}}
+
 Your Task:
 1.  **Create a Logical Route**: Create a logical travel plan that covers all the destinations. Allocate a reasonable number of days to each city based on the total trip duration. The daily plan should flow logically from one city to the next. For each activity, you MUST provide its precise latitude and longitude.
 
 2.  **Use Tools**:
     - Call the \`getWeather\` tool for each destination to get forecasts. Use this to add relevant precautions or suggestions to the \`precautions\` array for each itinerary.
-    - Call the \`getFlights\` tool to find flights:
+    - Call the \`getFlights\` tool using the provided IATA codes to find flights:
         - From the origin city to the first destination.
         - Between each of the destination cities in sequence.
         - From the last destination back to the origin city.
@@ -157,16 +175,7 @@ const generatePersonalizedItineraryFlow = ai.defineFlow(
     outputSchema: GeneratePersonalizedItineraryOutputSchema,
   },
   async (input) => {
-    
-    const allLocations = [input.origin, ...input.destinations];
-    for (const location of allLocations) {
-      if (!getIataCode(location)) {
-        throw new Error(`Could not determine airport code for "${location}".`);
-      }
-    }
-    
     const { output } = await generatePersonalizedItineraryPrompt(input);
-    
     return output!;
   }
 );
