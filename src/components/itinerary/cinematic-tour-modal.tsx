@@ -102,7 +102,7 @@ const CinematicMap: React.FC<CinematicMapProps> = ({ tourData, currentStep, onSt
         }
     };
 
-  }, [map, currentStep, isPlaying, onStepChange]);
+  }, [map, currentStep, isPlaying, onStepChange, currentActivity]);
 
 
   return <div ref={ref} className="absolute inset-0" />;
