@@ -3,7 +3,7 @@ import { useState, useRef, useEffect } from 'react';
 import Header from '@/components/layout/header';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { Camera, ScanLine, Sparkles, Loader2, AlertTriangle, Send, MessageSquare } from 'lucide-react';
+import { Camera, ScanLine, Sparkles, Loader2, AlertTriangle, Send, MessageSquare, Mic } from 'lucide-react';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { recognizeLandmark, getContextualRecommendation } from '@/lib/actions';
@@ -123,6 +123,13 @@ export default function ArLensPage() {
     }
     setIsThinking(false);
   }
+  
+  const handleVoiceAssistant = () => {
+      toast({
+          title: "Coming Soon!",
+          description: "The live voice assistant feature is currently under development."
+      });
+  }
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-background">
@@ -149,13 +156,16 @@ export default function ArLensPage() {
                     )}
                     </div>
                 </CardContent>
-                <div className="p-4 border-t flex justify-center">
+                <div className="p-4 border-t flex justify-center items-center gap-4">
                     <Button onClick={handleScan} disabled={isScanning || hasCameraPermission !== true} size="lg">
                         {isScanning ? (
                             <><Loader2 className="mr-2 h-5 w-5 animate-spin" /> Scanning...</>
                         ) : (
                             <><ScanLine className="mr-2 h-5 w-5" /> Scan Landmark</>
                         )}
+                    </Button>
+                    <Button onClick={handleVoiceAssistant} variant="outline" size="lg">
+                        <Mic className="mr-2 h-5 w-5"/> Voice Assistant
                     </Button>
                 </div>
             </Card>

@@ -50,3 +50,7 @@ export type ContextualRecommendation = {
 export type ContextualRecommendationResult = {
   recommendations: ContextualRecommendation[];
 }
+
+export type TextToSpeechResult = {
+    audioDataUri: string;
+}

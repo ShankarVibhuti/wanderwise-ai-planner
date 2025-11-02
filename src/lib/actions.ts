@@ -5,7 +5,8 @@ import { generatePersonalizedItinerary } from '@/ai/flows/generate-personalized-
 import { recognizeLandmarkFlow } from '@/ai/flows/recognize-landmark';
 import { summarizeItineraryDetails } from '@/ai/flows/summarize-itinerary-details';
 import { provideContextAwareRecommendations } from '@/ai/flows/provide-context-aware-recommendations';
-import type { ItineraryResult, LandmarkInfo, ItineraryOption, ContextualRecommendationResult } from './types';
+import { textToSpeech } from '@/ai/flows/text-to-speech';
+import type { ItineraryResult, LandmarkInfo, ItineraryOption, ContextualRecommendationResult, TextToSpeechResult } from './types';
 
 const ItineraryFormSchema = z.object({
   origin: z.string().min(1, 'Origin is required.'),
@@ -119,6 +120,24 @@ export async function getContextualRecommendation(query: string, context: string
     } catch(error) {
         console.error('Error getting recommendation:', error);
         const errorMessage = error instanceof Error ? error.message : 'Failed to get recommendation from AI.';
+        return { success: false, error: errorMessage };
+    }
+}
+
+export async function getSpokenResponse(text: string): Promise<{
+    success: boolean;
+    data?: TextToSpeechResult;
+    error?: string;
+}> {
+    if(!text) {
+        return { success: false, error: 'No text provided for speech synthesis.'};
+    }
+    try {
+        const result = await textToSpeech({ text });
+        return { success: true, data: result };
+    } catch(error) {
+        console.error('Error synthesizing speech:', error);
+        const errorMessage = error instanceof Error ? error.message : 'Failed to synthesize speech.';
         return { success: false, error: errorMessage };
     }
 }
