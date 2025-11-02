@@ -8,7 +8,7 @@
  */
 
 import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
+import {z} from 'zod';
 import { getFlights } from '../tools/flights';
 import { getWeather } from '../tools/weather';
 

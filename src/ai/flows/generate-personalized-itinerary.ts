@@ -9,7 +9,7 @@
  */
 
 import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
+import {z} from 'zod';
 
 const GeneratePersonalizedItineraryInputSchema = z.object({
   budget: z.number().describe('The budget for the trip in USD.'),
