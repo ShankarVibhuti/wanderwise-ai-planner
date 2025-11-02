@@ -40,3 +40,13 @@ export type LandmarkInfo = {
     description: string;
     facts: string[];
 }
+
+export type ContextualRecommendation = {
+  title: string;
+  description: string;
+  type: 'food' | 'activity' | 'navigation' | 'fact' | 'general';
+}
+
+export type ContextualRecommendationResult = {
+  recommendations: ContextualRecommendation[];
+}

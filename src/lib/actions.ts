@@ -3,7 +3,9 @@
 import { z } from 'zod';
 import { generatePersonalizedItinerary } from '@/ai/flows/generate-personalized-itinerary';
 import { recognizeLandmarkFlow } from '@/ai/flows/recognize-landmark';
-import type { ItineraryResult, LandmarkInfo } from './types';
+import { summarizeItineraryDetails } from '@/ai/flows/summarize-itinerary-details';
+import { provideContextAwareRecommendations } from '@/ai/flows/provide-context-aware-recommendations';
+import type { ItineraryResult, LandmarkInfo, ItineraryOption, ContextualRecommendationResult } from './types';
 
 const ItineraryFormSchema = z.object({
   origin: z.string().min(1, 'Origin is required.'),
@@ -62,7 +64,6 @@ export async function getFullItinerary(formData: ItineraryFormData): Promise<{
     };
   } catch (error) {
     console.error('Error generating full itinerary:', error);
-    // Try to provide a more specific error message if available
     const errorMessage = error instanceof Error ? error.message : 'Failed to communicate with the AI. Please try again later.';
     return { success: false, error: errorMessage };
   }
@@ -87,4 +88,37 @@ export async function recognizeLandmark(photoDataUri: string): Promise<{
     const errorMessage = error instanceof Error ? error.message : 'Failed to communicate with the AI. Please try again later.';
     return { success: false, error: errorMessage };
   }
+}
+
+export async function getItinerarySummary(itinerary: ItineraryOption): Promise<{
+  success: boolean;
+  data?: string;
+  error?: string;
+}> {
+    try {
+        const result = await summarizeItineraryDetails(itinerary);
+        return { success: true, data: result.summary };
+    } catch(error) {
+        console.error('Error summarizing itinerary:', error);
+        const errorMessage = error instanceof Error ? error.message : 'Failed to summarize itinerary.';
+        return { success: false, error: errorMessage };
+    }
+}
+
+export async function getContextualRecommendation(query: string, context: string): Promise<{
+  success: boolean;
+  data?: ContextualRecommendationResult;
+  error?: string;
+}> {
+    if(!query || !context) {
+        return { success: false, error: 'Query and context are required.'};
+    }
+    try {
+        const result = await provideContextAwareRecommendations({ query, context });
+        return { success: true, data: result };
+    } catch(error) {
+        console.error('Error getting recommendation:', error);
+        const errorMessage = error instanceof Error ? error.message : 'Failed to get recommendation from AI.';
+        return { success: false, error: errorMessage };
+    }
 }
