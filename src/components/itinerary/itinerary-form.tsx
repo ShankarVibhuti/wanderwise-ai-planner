@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { format } from 'date-fns';
-import { Calendar as CalendarIcon, Wand2 } from 'lucide-react';
+import { Calendar as CalendarIcon, Wand2, Plus, Minus, User, Baby } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -34,6 +34,7 @@ const interestsList = [
   { id: 'adventure', label: 'Outdoor Adventure' },
   { id: 'relaxation', label: 'Relaxation & Wellness' },
   { id: 'food', label: 'Culinary Experiences' },
+  { id: 'stargazing', label: 'Stargazing' },
 ];
 
 const formSchema = z.object({
@@ -51,6 +52,8 @@ const formSchema = z.object({
   interests: z.array(z.string()).refine((value) => value.some((item) => item), {
     message: 'You have to select at least one interest.',
   }),
+  adults: z.number().min(1).max(10),
+  children: z.number().min(0).max(10),
 });
 
 type ItineraryFormProps = {
@@ -70,6 +73,8 @@ export default function ItineraryForm({ onSubmit, isLoading }: ItineraryFormProp
       },
       budget: 1000,
       interests: ['heritage'],
+      adults: 2,
+      children: 0,
     },
   });
 
@@ -142,16 +147,12 @@ export default function ItineraryForm({ onSubmit, isLoading }: ItineraryFormProp
                       </FormControl>
                     </PopoverTrigger>
                     <PopoverContent className="w-auto p-0" align="start">
-                      <Calendar
+                       <Calendar
                         initialFocus
                         mode="range"
                         defaultMonth={field.value.from}
                         selected={{ from: field.value.from, to: field.value.to }}
-                        onSelect={(range) => {
-                          if (range) {
-                            field.onChange(range);
-                          }
-                        }}
+                        onSelect={field.onChange}
                         numberOfMonths={2}
                       />
                     </PopoverContent>
@@ -160,13 +161,43 @@ export default function ItineraryForm({ onSubmit, isLoading }: ItineraryFormProp
                 </FormItem>
               )}
             />
+             <div className="grid grid-cols-2 gap-4">
+               <FormField
+                control={form.control}
+                name="adults"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Adults</FormLabel>
+                    <div className="flex items-center gap-2">
+                       <Button type="button" variant="outline" size="icon" className="h-8 w-8" onClick={() => field.onChange(Math.max(1, field.value - 1))}><Minus className="h-4 w-4" /></Button>
+                       <Input className="w-12 text-center" {...field} readOnly />
+                       <Button type="button" variant="outline" size="icon" className="h-8 w-8" onClick={() => field.onChange(Math.min(10, field.value + 1))}><Plus className="h-4 w-4" /></Button>
+                    </div>
+                  </FormItem>
+                )}
+              />
+               <FormField
+                control={form.control}
+                name="children"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Children</FormLabel>
+                    <div className="flex items-center gap-2">
+                       <Button type="button" variant="outline" size="icon" className="h-8 w-8" onClick={() => field.onChange(Math.max(0, field.value - 1))}><Minus className="h-4 w-4" /></Button>
+                       <Input className="w-12 text-center" {...field} readOnly />
+                       <Button type="button" variant="outline" size="icon" className="h-8 w-8" onClick={() => field.onChange(Math.min(10, field.value + 1))}><Plus className="h-4 w-4" /></Button>
+                    </div>
+                  </FormItem>
+                )}
+              />
+            </div>
             
             <FormField
               control={form.control}
               name="budget"
               render={({ field: { value, onChange } }) => (
                 <FormItem>
-                  <FormLabel>Budget (USD)</FormLabel>
+                  <FormLabel>Budget (USD per person)</FormLabel>
                   <FormControl>
                     <Slider
                       min={100}

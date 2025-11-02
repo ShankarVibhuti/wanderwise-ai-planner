@@ -1,9 +1,7 @@
 'use server';
 
 import { z } from 'zod';
-import { generatePersonalizedItinerary } from '@/ai/flows/generate-personalized-itinerary.ts';
-import { provideContextAwareRecommendations } from '@/ai/flows/provide-context-aware-recommendations.ts';
-import { summarizeItinerary } from '@/ai/flows/summarize-itinerary-details.ts';
+import { generatePersonalizedItinerary } from '@/ai/flows/generate-personalized-itinerary';
 import type { ItineraryResult } from './types';
 
 const ItineraryFormSchema = z.object({
@@ -15,20 +13,11 @@ const ItineraryFormSchema = z.object({
   }),
   budget: z.number().min(0),
   interests: z.array(z.string()).min(1, 'Select at least one interest.'),
+  adults: z.number().min(1),
+  children: z.number().min(0),
 });
 
 type ItineraryFormData = z.infer<typeof ItineraryFormSchema>;
-
-// A simple map for demo purposes. In a real app, this would be more robust.
-const locationToIata: { [key: string]: string } = {
-    'goa, india': 'GOI',
-    'paris, france': 'CDG',
-    'new york, usa': 'JFK',
-    'london, uk': 'LHR',
-    'tokyo, japan': 'HND',
-    'mumbai, india': 'BOM',
-};
-
 
 function calculateTripDuration(from: Date, to: Date | undefined): number {
   if (!to) return 1;
@@ -47,52 +36,33 @@ export async function getFullItinerary(formData: ItineraryFormData): Promise<{
     return { success: false, error: 'Invalid form data. Please check your inputs.' };
   }
   
-  const { origin, destination, travelDates, budget, interests } = validatedForm.data;
+  const { origin, destination, travelDates, budget, interests, adults, children } = validatedForm.data;
   const tripDuration = calculateTripDuration(travelDates.from, travelDates.to);
 
   try {
     const travelDatesString = travelDates.to 
       ? `${travelDates.from.toISOString().split('T')[0]} to ${travelDates.to.toISOString().split('T')[0]}`
       : travelDates.from.toISOString().split('T')[0];
-    
-    const destinationCode = locationToIata[destination.toLowerCase()] || 'GOI'; // Default to Goa if not found
-    const originCode = locationToIata[origin.toLowerCase()] || 'BOM'; // Default to Mumbai if not found
 
-
-    // Parallelize AI calls where possible
-    const [personalizedItineraryResult, recommendationsResult] = await Promise.all([
-      generatePersonalizedItinerary({
+    const result = await generatePersonalizedItinerary({
+        origin,
         destination,
         budget,
         tripDuration,
         interests,
         travelDates: travelDatesString,
-      }),
-      provideContextAwareRecommendations({
-        location: destination,
-        budget,
-        tripDuration,
-        interests: interests.join(', '),
-        themes: interests,
-        destinationCode: destinationCode,
-        originCode: originCode,
-      }),
-    ]);
-
-    const summaryResult = await summarizeItinerary({
-      itineraryDetails: personalizedItineraryResult.itinerary,
-    });
+        adults,
+        children
+      });
 
     return {
       success: true,
-      data: {
-        itinerary: personalizedItineraryResult.itinerary,
-        recommendations: recommendationsResult,
-        summary: summaryResult.summary,
-      },
+      data: result,
     };
   } catch (error) {
     console.error('Error generating full itinerary:', error);
-    return { success: false, error: 'Failed to communicate with the AI. Please try again later.' };
+    // Try to provide a more specific error message if available
+    const errorMessage = error instanceof Error ? error.message : 'Failed to communicate with the AI. Please try again later.';
+    return { success: false, error: errorMessage };
   }
 }

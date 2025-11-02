@@ -1,7 +1,35 @@
-import type { ContextAwareRecommendationsOutput } from '@/ai/flows/provide-context-aware-recommendations';
+export type DayPlan = {
+  day: string;
+  title: string;
+  activities: string[];
+};
+
+export type Hotel = {
+  name: string;
+  rating: number;
+  pricePerNight: number;
+  description: string;
+};
+
+export type Flight = {
+  departure_airport_name: string;
+  arrival_airport_name: string;
+  price: number;
+  airline: string;
+  link: string;
+};
+
+export type ItineraryOption = {
+  id: string;
+  title: string;
+  description: string;
+  plan: DayPlan[];
+  hotels: Hotel[];
+  flights: Flight[];
+  totalPrice: number;
+  precautions: string[];
+};
 
 export type ItineraryResult = {
-  itinerary: string;
-  recommendations: ContextAwareRecommendationsOutput;
-  summary: string;
+  itineraries: ItineraryOption[];
 };
