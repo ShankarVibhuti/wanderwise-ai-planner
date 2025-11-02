@@ -9,8 +9,9 @@ import type { ItineraryOption } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import Image from 'next/image';
-import { Wind } from 'lucide-react';
+import { Wand2 } from 'lucide-react';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { motion } from 'framer-motion';
 
 export default function Home() {
   const [isLoading, setIsLoading] = useState(false);
@@ -99,26 +100,55 @@ const LoadingSkeleton = () => (
 );
 
 const WelcomeMessage = () => (
-  <div className="flex h-full flex-col items-center justify-center rounded-lg border border-dashed bg-card/50 p-8 text-center shadow-inner">
-    <div className="mb-4 rounded-full bg-primary/10 p-4 text-primary">
-      <Wind className="h-12 w-12" />
-    </div>
-    <h2 className="font-headline text-2xl font-bold tracking-tight text-primary">
-      Welcome to WanderWise
-    </h2>
-    <p className="mt-2 text-muted-foreground">
-      Your AI-powered travel companion.
-      <br />
-      Fill out the form to generate your personalized itinerary.
-    </p>
-    <div className="relative mt-6 h-64 w-full max-w-lg overflow-hidden rounded-lg">
+  <div className="flex h-full flex-col items-center justify-center rounded-lg border border-dashed bg-card/50 p-8 text-center shadow-inner overflow-hidden">
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5 }}
+    >
+      <div className="mb-4 rounded-full bg-primary/10 p-4 text-primary inline-block">
+        <Wand2 className="h-12 w-12" />
+      </div>
+    </motion.div>
+    <motion.h2
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5, delay: 0.1 }}
+      className="font-headline text-4xl font-bold tracking-tight text-primary"
+    >
+      Craft Your Perfect Journey
+    </motion.h2>
+    <motion.p
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, delay: 0.2 }}
+        className="mt-2 text-lg text-muted-foreground"
+      >
+        Your intelligent travel companion, powered by Agentic AI.
+      </motion.p>
+      <motion.p
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, delay: 0.3 }}
+        className="mt-4 max-w-xl"
+      >
+        Simply fill out the form, and our AI agent will generate a personalized, multi-option itinerary complete with flights, hotels, and weather insights in seconds.
+      </motion.p>
+    <motion.div
+      initial={{ opacity: 0, scale: 0.95, y: 30 }}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      transition={{ duration: 0.6, delay: 0.4, ease: "easeOut" }}
+      className="relative mt-8 h-64 w-full max-w-2xl overflow-hidden rounded-lg shadow-xl"
+    >
       <Image
         src={PlaceHolderImages[0].imageUrl}
         alt={PlaceHolderImages[0].description}
         fill
-        className="object-cover"
+        priority
+        className="object-cover transition-transform duration-500 hover:scale-105"
         data-ai-hint={PlaceHolderImages[0].imageHint}
+        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
       />
-    </div>
+    </motion.div>
   </div>
 );
