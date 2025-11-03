@@ -36,7 +36,7 @@ To run this project locally, you will need to have Node.js and npm installed.
 
 1.  **Clone the repository:**
     ```bash
-    git clone https://github.com/your-username/wanderwise.git
+    git clone https://github.com/ShankarVibhuti/wanderwise-ai-planner.git
     cd wanderwise
     ```
 
